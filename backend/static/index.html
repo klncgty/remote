@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PDF → DOCX Uploader</title>
+    <style>
+      body { font-family: Arial, Helvetica, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; }
+      .card { border: 1px solid #ddd; padding: 20px; border-radius: 8px; }
+      label { display:block; margin-bottom:8px; }
+      input[type=text]{ width:100%; padding:8px; margin-bottom:12px }
+      button { padding:10px 16px }
+    </style>
+  </head>
+  <body>
+    <h1>PDF → DOCX (Basit Web Uploader)</h1>
+    <div class="card">
+      <label for="backend">Backend URL</label>
+      <input id="backend" type="text" value="/convert" />
+
+      <label for="files">PDF Dosyaları (birden fazla seçebilirsiniz)</label>
+      <input id="files" type="file" accept="application/pdf" multiple />
+
+      <div style="margin-top:12px">
+        <button id="upload">Yükle ve Çevir</button>
+        <span id="status" style="margin-left:12px"></span>
+      </div>
+      <p style="margin-top:12px;color:#666">Not: Backend çalışıyor olmalı. Eğer backend farklı bir adreste ise Backend URL alanını güncelleyin.</p>
+    </div>
+
+    <script>
+      const uploadBtn = document.getElementById('upload');
+      const filesInput = document.getElementById('files');
+      const backendInput = document.getElementById('backend');
+      const status = document.getElementById('status');
+
+      uploadBtn.addEventListener('click', async () => {
+        const files = filesInput.files;
+        if (!files || files.length === 0) { alert('Lütfen en az bir PDF seçin'); return; }
+        const url = backendInput.value || '/convert';
+        const fd = new FormData();
+        for (let i = 0; i < files.length; i++) fd.append('files', files[i], files[i].name);
+
+        try {
+            status.textContent = 'Yükleniyor...';
+            const resp = await fetch(url, { method: 'POST', body: fd });
+            if (!resp.ok) {
+              const t = await resp.text();
+              alert('Sunucu hatası: ' + resp.status + '\n' + t);
+              status.textContent = '';
+              return;
+            }
+            const data = await resp.json();
+            if (!data.files || data.files.length === 0) {
+              alert('Sunucu dönüşü boş.');
+              status.textContent = '';
+              return;
+            }
+
+            // Automatically download each returned file URL
+            for (const f of data.files) {
+              const a = document.createElement('a');
+              a.href = f;
+              // filename from url
+              const parts = f.split('/');
+              a.download = parts[parts.length - 1];
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+            }
+            status.textContent = 'İşlem tamamlandı. Dosyalar indiriliyor.';
+        } catch (err) {
+          alert('İstek başarısız: ' + err);
+          status.textContent = '';
+        }
+      });
+    </script>
+  </body>
+</html>

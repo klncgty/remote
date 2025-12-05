@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pdf2docx
+aiofiles
+PyPDF2
+python-docx
+pdfplumber
+gunicorn
